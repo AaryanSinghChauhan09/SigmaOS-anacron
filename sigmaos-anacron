@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# sigmaos-anacron — missed-job scheduler for SigmaOS.
+# Anacron semantics on systemd: run cron-like jobs that were missed while
+# the machine was off, once per boot, with a stamp-file guard.
+# Inspired by anacron(8), systemd-cron, and GNOME's "run on startup" tasks.
+#
+# Commands:
+#   sigmaos-anacron list           List defined jobs + last-run stamps
+#   sigmaos-anacron add NAME PERIOD CMD   Add a job (PERIOD: daily|weekly|monthly)
+#   sigmaos-anacron run [NAME]     Run due jobs now (or one named job)
+#   sigmaos-anacron stamp NAME     Mark a job as just-run
+#   -h, --help                     Show this help
+#
+# Jobs live in $SIGMAOS_ANACRON_DIR/jobs.d/*.job (shell: NAME|PERIOD|CMD)
+# Stamps in $SIGMAOS_ANACRON_DIR/stamps/. Intended to be invoked by a
+# systemd user service at boot (Type=oneshot).
+#
+# Exit code: 0 ok, 1 usage, 2 no jobs defined.
+
+set -u
+PROG="sigmaos-anacron"
+BASE="${SIGMAOS_ANACRON_DIR:-$HOME/.local/share/sigmaos/anacron}"
+JOBS_DIR="$BASE/jobs.d"
+STAMP_DIR="$BASE/stamps"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  list                  Jobs + schedule + last-run age
+  add NAME PERIOD CMD   Add job (PERIOD: daily|weekly|monthly|hourly)
+  run [NAME]            Run due jobs now (all, or one by name)
+  stamp NAME            Mark job as run now
+  -h, --help            Show this help
+
+Job dir: $JOBS_DIR   Stamps: $STAMP_DIR
+EOF
+}
+
+period_seconds() {
+    case "$1" in
+        hourly)   echo 3600 ;;
+        daily)    echo 86400 ;;
+        weekly)   echo 604800 ;;
+        monthly)  echo 2592000 ;;
+        *)        echo 0 ;;
+    esac
+}
+
+job_due() {
+    local name="$1" period="$2" stamp="$STAMP_DIR/$1"
+    local secs; secs=$(period_seconds "$period")
+    [[ "$secs" -eq 0 ]] && return 1
+    [[ ! -f "$stamp" ]] && return 0
+    local age=$(( $(date +%s) - $(stat -c %Y "$stamp" 2>/dev/null || echo 0) ))
+    (( age >= secs ))
+}
+
+cmd_list() {
+    mkdir -p "$JOBS_DIR" "$STAMP_DIR"
+    local found=0
+    for j in "$JOBS_DIR"/*.job; do
+        [[ -f "$j" ]] || continue
+        found=1
+        local name period cmd stamp age="never"
+        IFS='|' read -r name period cmd < "$j"
+        stamp="$STAMP_DIR/$name"
+        [[ -f "$stamp" ]] && age="$(( ($(date +%s) - $(stat -c %Y "$stamp")) / 3600 ))h ago"
+        printf '%-20s %-8s %-10s %s\n' "$name" "$period" "$age" "$cmd"
+    done
+    (( found )) || echo "No jobs defined. Add with: $PROG add NAME PERIOD CMD"
+}
+
+cmd_add() {
+    local name="${1:-}" period="${2:-}" cmd="${3:-}"
+    [[ -n "$name" && -n "$period" && -n "$cmd" ]] || { echo "Usage: $PROG add NAME PERIOD CMD" >&2; return 1; }
+    period_seconds "$period" >/dev/null || { echo "$PROG: bad period '$period' (hourly|daily|weekly|monthly)" >&2; return 1; }
+    mkdir -p "$JOBS_DIR" "$STAMP_DIR"
+    printf '%s|%s|%s\n' "$name" "$period" "$cmd" > "$JOBS_DIR/$name.job"
+    echo "added: $name ($period)"
+}
+
+cmd_run() {
+    mkdir -p "$JOBS_DIR" "$STAMP_DIR"
+    local only="${1:-}" ran=0 failed=0
+    for j in "$JOBS_DIR"/*.job; do
+        [[ -f "$j" ]] || continue
+        local name period cmd
+        IFS='|' read -r name period cmd < "$j"
+        [[ -n "$only" && "$name" != "$only" ]] && continue
+        if [[ -n "$only" ]] || job_due "$name" "$period"; then
+            echo "[$PROG] running $name: $cmd"
+            if bash -c "$cmd"; then
+                touch "$STAMP_DIR/$name"; ran=$((ran+1))
+            else
+                echo "[$PROG] FAILED: $name" >&2; failed=$((failed+1))
+            fi
+        fi
+    done
+    echo "$PROG: $ran ran, $failed failed"
+    (( failed == 0 ))
+}
+
+cmd_stamp() {
+    local name="${1:-}"
+    [[ -n "$name" ]] || { echo "Usage: $PROG stamp NAME" >&2; return 1; }
+    mkdir -p "$STAMP_DIR"; touch "$STAMP_DIR/$name"; echo "stamped: $name"
+}
+
+case "${1:-list}" in
+    list)   cmd_list ;;
+    add)    shift; cmd_add "$@" ;;
+    run)    shift; cmd_run "$@" ;;
+    stamp)  shift; cmd_stamp "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")     cmd_list ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
