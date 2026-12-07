@@ -74,7 +74,13 @@ cmd_list() {
 cmd_add() {
     local name="${1:-}" period="${2:-}" cmd="${3:-}"
     [[ -n "$name" && -n "$period" && -n "$cmd" ]] || { echo "Usage: $PROG add NAME PERIOD CMD" >&2; return 1; }
-    period_seconds "$period" >/dev/null || { echo "$PROG: bad period '$period' (hourly|daily|weekly|monthly)" >&2; return 1; }
+    # name becomes a filename — restrict to safe charset (no path traversal)
+    [[ "$name" =~ ^[a-zA-Z0-9._-]+$ ]] || {
+        echo "$PROG: invalid job name '$name' (a-z 0-9 . _ - only)" >&2; return 1; }
+    case "$period" in
+        hourly|daily|weekly|monthly) ;;
+        *) echo "$PROG: bad period '$period' (hourly|daily|weekly|monthly)" >&2; return 1 ;;
+    esac
     mkdir -p "$JOBS_DIR" "$STAMP_DIR"
     printf '%s|%s|%s\n' "$name" "$period" "$cmd" > "$JOBS_DIR/$name.job"
     echo "added: $name ($period)"
@@ -104,6 +110,8 @@ cmd_run() {
 cmd_stamp() {
     local name="${1:-}"
     [[ -n "$name" ]] || { echo "Usage: $PROG stamp NAME" >&2; return 1; }
+    [[ "$name" =~ ^[a-zA-Z0-9._-]+$ ]] || {
+        echo "$PROG: invalid job name '$name'" >&2; return 1; }
     mkdir -p "$STAMP_DIR"; touch "$STAMP_DIR/$name"; echo "stamped: $name"
 }
 
