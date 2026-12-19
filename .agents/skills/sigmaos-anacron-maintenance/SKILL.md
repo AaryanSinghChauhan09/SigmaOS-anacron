@@ -1,6 +1,6 @@
 ---
 name: sigmaos-anacron-maintenance
-description: Maintain SigmaOS-anacron (sigmaos): Anacron-style missed-job scheduler on stamp files.
+description: "Maintain SigmaOS-anacron (sigmaos): Anacron-style missed-job scheduler on stamp files."
 ---
 
 # SigmaOS-anacron Maintenance & Parity Skill
