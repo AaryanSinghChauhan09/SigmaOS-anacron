@@ -4,7 +4,7 @@ Anacron-style missed-job scheduler on stamp files.
 
 ## Overview
 
-`SigmaOS-anacron` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-anacron` — Anacron-style missed-job scheduler on stamp files. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, tested code, and SigmaOS identity only.
 
