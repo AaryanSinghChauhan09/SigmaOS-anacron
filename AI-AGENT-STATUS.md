@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-anacron
 - **Description:** Anacron-style missed-job scheduler on stamp files.
-- **Implementation:** Shell tool(s): sigmaos-anacron
+- **Implementation:** shell tool(s): `sigmaos-anacron`
 - **Language:** shell · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** docs: sync AGENTS.md skills and add missing wiki Home.md (2026-12-20)
+- **Last commit:** docs(readme): document real commands + storage layout (2026-12-21)
 - **Working tree:** clean
 
 ## Connection status
