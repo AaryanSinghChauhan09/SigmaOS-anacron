@@ -1,18 +1,41 @@
 # SigmaOS-anacron
 
-Anacron-style missed-job scheduler on stamp files.
+Anacron-style missed-job scheduler for SigmaOS — runs cron-like jobs
+that were missed while the machine was off, once per boot, guarded by
+stamp files. Designed to be invoked by a systemd user service
+(`Type=oneshot`) at boot.
 
 - **Category:** System
 - **Kind:** system_tool
 - **Language:** Bash
 
-## Usage
+## CLI
+
+```
+sigmaos-anacron list                  # jobs + schedule + last-run age
+sigmaos-anacron add NAME PERIOD CMD   # add job (PERIOD: hourly|daily|weekly|monthly)
+sigmaos-anacron run [NAME]            # run due jobs now (all, or one)
+sigmaos-anacron stamp NAME            # mark job as just-run
+sigmaos-anacron -h|--help
+```
+
+## Storage
+
+- Jobs: `$SIGMAOS_ANACRON_DIR/jobs.d/*.job` — shell `NAME|PERIOD|CMD`
+- Stamps: `$SIGMAOS_ANACRON_DIR/stamps/`
+- `SIGMAOS_ANACRON_DIR` defaults to `~/.local/share/sigmaos/anacron`
+
+Exit codes: `0` ok, `1` usage, `2` no jobs defined.
+
+## Build & Test
 
 ```sh
-sigmaos-anacron --help
+bash -n sigmaos-anacron
+./sigmaos-anacron --help
 ```
 
 ## See Also
 
 - `sigmaos-doctor` — fleet health checks
 - `sigmaos-perf-monitor` — live performance overview
+- `sigmaos-cron` — cron expression validation + crontab management
