@@ -34,6 +34,11 @@ bash -n sigmaos-anacron
 ./sigmaos-anacron --help
 ```
 
+## What's next
+
+- Regression-watch: keep parity audits green, respond to fleet issues, and document behavior changes in `wiki/`.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
 ## See Also
 
 - `sigmaos-doctor` — fleet health checks
