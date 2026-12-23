@@ -8,6 +8,7 @@ kind = "system_tool"
 version = "0.1.0"
 format = "bash"
 id = "sigmaos-anacron"
+language = "shell"
 license = "GPL-3.0-or-later"
 description = "Anacron-style missed-job scheduler on stamp files."
 
