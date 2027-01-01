@@ -71,7 +71,7 @@ Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
 Section: utils
 Priority: optional
 Description: Anacron-style missed-job scheduler on stamp files
- Anacron-style missed-job scheduler on stamp files
+ SigmaOS component: Anacron-style missed-job scheduler on stamp files
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
