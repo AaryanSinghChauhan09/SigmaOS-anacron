@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [anacron_Wiki](anacron_Wiki.md) — SigmaOS-anacron Component Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-anacron — Development Plan
 
 ## Fleet
 
